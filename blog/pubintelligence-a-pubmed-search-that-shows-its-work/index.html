@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    
+    <title>Introducing PubIntelligence: A PubMed Search That Shows Its Work | Clinical AI Insider</title>
+    <meta name="description" content="What PubIntelligence is, the problem it solves for someone searching PubMed, how it works in the browser, and a walkthrough of a real question from start to ...">
+    
+    <meta name="author" content="Clinical AI Insider">
+    
+    <!-- Open Graph -->
+    <meta property="og:title" content="Introducing PubIntelligence: A PubMed Search That Shows Its Work">
+    <meta property="og:description" content="What PubIntelligence is, the problem it solves for someone searching PubMed, how it works in the browser, and a walkthrough of a real question from start to ...">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://clinicalaiinsider.github.io/blog/pubintelligence-a-pubmed-search-that-shows-its-work/">
+    <meta property="og:image" content="https://clinicalaiinsider.github.io/assets/images/posts/papergraph-lite-intro-hero.png">
+    
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Introducing PubIntelligence: A PubMed Search That Shows Its Work">
+    <meta name="twitter:description" content="What PubIntelligence is, the problem it solves for someone searching PubMed, how it works in the browser, and a walkthrough of a real question from start to ...">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="/assets/css/main.css?v=1797257442">
+
+    <!-- Visual Storytelling Components -->
+    <link rel="stylesheet" href="/assets/css/visual-storytelling.css">
+    <link rel="stylesheet" href="/assets/css/visual-storytelling-expanded.css">
+
+    <!-- Mermaid (conditional) -->
+    
+    
+    <!-- MathJax (conditional) -->
+    
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="/assets/images/favicon.png">
+    
+    <!-- RSS -->
+    <link rel="alternate" type="application/rss+xml" title="Clinical AI Insider" href="/feed.xml">
+    
+    <!-- Canonical -->
+    <link rel="canonical" href="https://clinicalaiinsider.github.io/blog/pubintelligence-a-pubmed-search-that-shows-its-work/">
+</head>
+<body>
+    
+    <header class="site-header">
+    <div class="header-container">
+        <a href="/" class="site-title">Clinical AI Insider</a>
+        <nav class="site-nav">
+            
+            <a href="/blog/">Blog</a>
+            
+            <a href="/projects/">Projects</a>
+            
+            <a href="/about/">About</a>
+            
+        </nav>
+        <button class="nav-toggle" aria-label="Toggle navigation">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+    </div>
+</header>
+
+    
+    <main class="container">
+        <header class="post-header">
+    <h1 class="post-title">Introducing PubIntelligence: A PubMed Search That Shows Its Work</h1>
+    <div class="post-meta">
+        <time datetime="2026-12-14T00:00:00-05:00">December 14, 2026</time>
+        <span class="meta-separator">·</span>
+        <span>8 min read</span>
+        
+        <span class="meta-separator">·</span>
+        
+        
+        
+        
+        <a href="/tags/#pubmed" class="tag">PubMed</a>
+        
+        
+        
+        
+        
+        <a href="/tags/#literature-search" class="tag">Literature-Search</a>
+        
+        
+        
+        
+        
+        <a href="/tags/#clinical-ai" class="tag">Clinical-AI</a>
+        
+        
+        
+    </div>
+</header>
+
+<article class="post-content">
+    <h1 id="introducing-pubintelligence-a-pubmed-search-that-shows-its-work">Introducing PubIntelligence: A PubMed Search That Shows Its Work</h1>
+
+<blockquote>
+  <p><em>“A literature search you can’t see is a search you can’t check. The tool should show you exactly what it asked PubMed, then point you to the sentences that matter.”</em></p>
+</blockquote>
+
+<hr />
+
+<!-- toc -->
+<h2 id="contents">Contents</h2>
+
+<ul>
+  <li><a href="#introduction">Introduction</a>
+    <ul>
+      <li><a href="#what-this-application-demonstrates">What This Application Demonstrates</a></li>
+    </ul>
+  </li>
+  <li><a href="#the-problem-from-the-searchers-side">The Problem From the Searcher’s Side</a></li>
+  <li><a href="#requirements">Requirements</a>
+    <ul>
+      <li><a href="#what-it-deliberately-doesnt-do">What it deliberately doesn’t do</a></li>
+    </ul>
+  </li>
+  <li><a href="#tools-used">Tools Used</a>
+    <ul>
+      <li><a href="#why-a-fixed-graph-not-an-agent">Why a fixed graph, not an agent</a></li>
+      <li><a href="#why-the-model-runs-in-the-browser">Why the model runs in the browser</a></li>
+    </ul>
+  </li>
+  <li><a href="#architecture">Architecture</a>
+    <ul>
+      <li><a href="#the-search-half">The search half</a></li>
+      <li><a href="#the-optional-answer">The optional answer</a></li>
+      <li><a href="#the-guardrails">The guardrails</a></li>
+    </ul>
+  </li>
+  <li><a href="#usage-example-dana-a-hypothetical-user-reviews-the-evidence-on-the-lace-index">Usage Example: Dana, a Hypothetical User, Reviews the Evidence on the LACE Index</a>
+    <ul>
+      <li><a href="#scenario">Scenario</a></li>
+      <li><a href="#step-1-ask-in-plain-english">Step 1: Ask in plain English</a></li>
+      <li><a href="#step-2-check-the-search">Step 2: Check the search</a></li>
+      <li><a href="#step-3-read-the-highlighted-sentences">Step 3: Read the highlighted sentences</a></li>
+      <li><a href="#step-4-screen-and-narrow">Step 4: Screen and narrow</a></li>
+      <li><a href="#step-5-edit-and-search-again">Step 5: Edit and search again</a></li>
+    </ul>
+  </li>
+  <li><a href="#lessons-learned">Lessons Learned</a></li>
+  <li><a href="#try-it">Try It</a></li>
+  <li><a href="#further-reading">Further Reading</a></li>
+</ul>
+
+<!-- /toc -->
+
+<h2 id="introduction">Introduction</h2>
+
+<p>This post follows Dana, a hypothetical user of PubIntelligence. Dana is a clinical data scientist who, before planning a study, must establish what the published literature already reports. That task usually requires a PubMed search followed by several hours of reading abstracts one at a time.</p>
+
+<p><strong>PubIntelligence</strong> is the tool I built to shorten that afternoon without hiding how the answer was found. It’s built on the open-source <strong>PaperGraph Lite</strong> project, which holds all of the code, and the live site still shows that name.</p>
+
+<p>The figure below shows the first screen the user sees, with Dana’s question entered:</p>
+
+<p><img src="/assets/images/posts/papergraph-lite-getting-started.png" alt="The PaperGraph Lite start screen: a question box holding the LACE readmission question, a reminder not to enter patient information, a plain privacy notice, and a Search PubMed button" />
+<em>The start screen. The privacy notice under the box says exactly which services see what.</em></p>
+
+<p>Everything after that click happens in Dana’s own browser. There’s no account, no server of mine in the middle, and nothing to pay.</p>
+
+<h3 id="what-this-application-demonstrates">What This Application Demonstrates</h3>
+
+<ul>
+  <li><strong>A search you can read and edit:</strong> fixed rules, not AI, write the PubMed search, and the page shows it word for word.</li>
+  <li><strong>Evidence first:</strong> each paper card marks the abstract sentences that best match the question.</li>
+  <li><strong>AI kept off the critical path:</strong> the search and the results use no model at all. A small model appears only in an optional answer, behind code checks.</li>
+  <li><strong>A whole app in the browser:</strong> a static site on GitHub Pages, with a language model that runs on the visitor’s own machine.</li>
+</ul>
+
+<hr />
+
+<h2 id="the-problem-from-the-searchers-side">The Problem From the Searcher’s Side</h2>
+
+<p>Dana’s question looks like this: “How well does the LACE index predict hospital readmission compared with machine learning models?” LACE is a simple bedside score for readmission risk.</p>
+
+<p>Typing that sentence into PubMed works badly. When I tried it, the full question returned 1 paper, while its key terms returned 11. <strong>A full question can hide most of the relevant papers.</strong></p>
+
+<p>So the searcher ends up doing two jobs by hand. They rewrite the question into search terms, and then they read abstract after abstract to find the few sentences that answer it.</p>
+
+<p>AI summaries promise to do both jobs at once, but they add a new risk: a summary can state a finding that no paper contains. For research work, the search has to be visible, and anything the tool says about a paper has to trace back to that paper’s own words.</p>
+
+<hr />
+
+<h2 id="requirements">Requirements</h2>
+
+<p>I wrote the requirements as tasks that the user, Dana, needs to perform, then checked each one against the live site:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>The user (Dana) needs to…</th>
+      <th>How PubIntelligence does it</th>
+      <th>On the public site</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>See exactly what was searched</td>
+      <td>Rules turn the question into topic phrases and show the search in an editable box</td>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Get the most relevant papers first</td>
+      <td>Up to 100 papers in PubMed’s relevance order, 10 to a page</td>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Read the sentences that matter first</td>
+      <td>Each card highlights the abstract sentences that best match the question</td>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>Screen papers quickly</td>
+      <td>A study-type label that names its source, a “Retracted” mark, and a citation count from NIH iCite</td>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>Narrow a long list</td>
+      <td>A comparison table with year, study type and citations, plus filters</td>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td>Keep patient data out</td>
+      <td>A question that looks like it holds patient details is stopped before anything is sent</td>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td>Get a short answer they can check</td>
+      <td>A small model picks sentences from this search, and the page quotes them word for word</td>
+      <td>Not yet</td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td>See a second opinion on the order</td>
+      <td>Reranking with MedCPT, a biomedical ranking model</td>
+      <td>Not yet</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>Compare reported numbers</td>
+      <td>Accuracy figures, ratios and sample sizes pulled out by rule</td>
+      <td>Not yet</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The first six rows describe what the user can do today. The last three are built and tested, and the follow-up post explains why they’re not on the public site yet.</p>
+
+<h3 id="what-it-deliberately-doesnt-do">What it deliberately doesn’t do</h3>
+
+<p>The limits matter as much as the features:</p>
+
+<ul>
+  <li><strong>No patient care.</strong> It’s a research tool. A question that asks for advice about a patient is stopped too.</li>
+  <li><strong>No stored article text.</strong> Abstracts stay in the browser’s memory and are gone when the page closes.</li>
+  <li><strong>No accounts, analytics or keys.</strong> Search terms go to PubMed, paper IDs go to PubMed and NIH iCite, and each service sees the visitor’s IP address. The privacy notice says exactly that.</li>
+  <li><strong>No unchecked claims.</strong> The optional answer quotes sentences from this search only, and holds back anything that fails a check.</li>
+</ul>
+
+<p>Some calls stay with the reader. The tool doesn’t pick a “main result” when a paper reports several values.</p>
+
+<hr />
+
+<h2 id="tools-used">Tools Used</h2>
+
+<p>Each tool earns its place by keeping the site free to run and easy to check. Here’s the set:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Tool</th>
+      <th>Purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>PubMed E-utilities</strong></td>
+      <td>The live search (<code class="language-plaintext highlighter-rouge">esearch</code>) and the paper records (<code class="language-plaintext highlighter-rouge">efetch</code>)</td>
+    </tr>
+    <tr>
+      <td><strong>NIH iCite</strong></td>
+      <td>Citation counts for each paper, or “Not available”</td>
+    </tr>
+    <tr>
+      <td><strong>Next.js and React</strong></td>
+      <td>The site, exported as static files</td>
+    </tr>
+    <tr>
+      <td><strong>GitHub Pages and GitHub Actions</strong></td>
+      <td>Hosting, and the tests that run before every deploy</td>
+    </tr>
+    <tr>
+      <td><strong>LangGraph.js</strong></td>
+      <td>One fixed graph that runs the steps in order, in the browser</td>
+    </tr>
+    <tr>
+      <td><strong>WebLLM with Llama-3.2-3B-Instruct</strong></td>
+      <td>The small model behind the optional answer, running on the visitor’s machine</td>
+    </tr>
+    <tr>
+      <td><strong>Transformers.js with MedCPT</strong></td>
+      <td>The optional second ranking, on the graphics chip through WebGPU</td>
+    </tr>
+    <tr>
+      <td><strong>Vitest, Playwright and LangSmith</strong></td>
+      <td>Unit tests, browser tests, and a record of every eval run</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The data comes from PubMed and NIH iCite. Neither service endorses this project.</p>
+
+<h3 id="why-a-fixed-graph-not-an-agent">Why a fixed graph, not an agent</h3>
+
+<p>The graph has set steps: input guard, search rules, PubMed search, record fetch, ranking and evidence. It never plans its own moves, so the same question takes the same path every time.</p>
+
+<h3 id="why-the-model-runs-in-the-browser">Why the model runs in the browser</h3>
+
+<p>WebLLM downloads the model once, about 1.8 GB, and runs it on the visitor’s own graphics chip. No paid AI service ever sees the question, and the site needs no API key.</p>
+
+<hr />
+
+<h2 id="architecture">Architecture</h2>
+
+<p>The design keeps the model away from everything that must behave the same way every time. Here’s how a question flows through the tool:</p>
+
+<p><img src="/assets/images/posts/papergraph-lite-intro-how-it-works.png" alt="How PubIntelligence works: your question goes through fixed search rules, the search is shown and editable, PubMed returns up to 100 papers, rules highlight the best-matching sentences, and the results appear. A separate optional answer, not on the public site yet, lets a small model in the browser pick sentences from this search; code checks each pick, and the answer is either quoted word for word with its sources or held back with a reason" />
+<em>The top row is the live search and uses no model. The dashed panel is the optional answer, which is not on the public site yet.</em></p>
+
+<p>Notice that the clay “Results” box is reached without any AI. The model sits in a side panel that only runs when the visitor asks for it.</p>
+
+<h3 id="the-search-half">The search half</h3>
+
+<p>Rules turn the question into at most 6 topic phrases and send them to PubMed, at no more than 3 requests a second. If a search finds nothing, the rules drop the last phrase and try again, up to 3 tries.</p>
+
+<p>PubMed returns up to 100 papers, most relevant first. The rules then split each abstract into sentences and mark the ones that best match the question.</p>
+
+<h3 id="the-optional-answer">The optional answer</h3>
+
+<p>When it’s switched on, the model writes no text at all. It sees up to 8 sentences from this search and replies with sentence IDs.</p>
+
+<p>Code then keeps only the picks that come from this search and mention the question’s topic. The page quotes at most 4 of them word for word, under this label: “Sentences picked by a small AI model and quoted word for word from the abstracts. No person has reviewed the choice.”</p>
+
+<h3 id="the-guardrails">The guardrails</h3>
+
+<p>Each guardrail is code with its own tests. Here’s what each one stops:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Guardrail</th>
+      <th>Stops</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Input guard</td>
+      <td>A question with patient identifiers, or one asking for advice about a patient</td>
+    </tr>
+    <tr>
+      <td>Address allowlist</td>
+      <td>Any request to a host outside a fixed list, enforced in code and by the page’s security policy</td>
+    </tr>
+    <tr>
+      <td>Pick checks</td>
+      <td>A quoted sentence that isn’t from this search, or doesn’t mention the topic</td>
+    </tr>
+    <tr>
+      <td>Output guard</td>
+      <td>An answer with an identifier pattern or advice wording</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>If no pick survives the checks, no answer is shown, and the page says why.</p>
+
+<hr />
+
+<h2 id="usage-example-dana-a-hypothetical-user-reviews-the-evidence-on-the-lace-index">Usage Example: Dana, a Hypothetical User, Reviews the Evidence on the LACE Index</h2>
+
+<p>Let’s follow one question from the box to a short reading list.</p>
+
+<h3 id="scenario">Scenario</h3>
+
+<p>Dana, the hypothetical user introduced above, intends to compare the LACE index with machine learning models before designing a readmission study. With one afternoon available, Dana needs to identify which papers merit a full reading.</p>
+
+<h3 id="step-1-ask-in-plain-english">Step 1: Ask in plain English</h3>
+
+<p>Dana types the question and clicks <strong>Search PubMed</strong>. The input guard checks it first; it holds no patient details, so the search goes ahead.</p>
+
+<p>The same question is one of three examples under the search box, so a first-time visitor can try it with one click.</p>
+
+<h3 id="step-2-check-the-search">Step 2: Check the search</h3>
+
+<p>The page shows exactly what was sent to PubMed, in a box Dana can edit:</p>
+
+<p><img src="/assets/images/posts/papergraph-lite-search-line.png" alt="The editable search box on the live site, showing the search sent to PubMed for the LACE readmission question and how PubMed read it" />
+<em>The search sent to PubMed, with PubMed’s own reading of it underneath. When this screenshot was taken, PubMed found 12 papers.</em></p>
+
+<p>The line underneath shows how PubMed expanded each term. If PubMed interpreted a phrase in a way Dana did not intend, the user can see it here rather than having to guess.</p>
+
+<h3 id="step-3-read-the-highlighted-sentences">Step 3: Read the highlighted sentences</h3>
+
+<p>Each paper card marks the abstract sentences that best match the question. Dana reads those first and opens the full abstract only when a card looks promising.</p>
+
+<h3 id="step-4-screen-and-narrow">Step 4: Screen and narrow</h3>
+
+<p>The cards show a study-type label that names where it came from, a “Retracted” mark when PubMed’s record says so, and a citation count from NIH iCite. Dana filters the comparison table by study type and year, and pages through the results 10 at a time.</p>
+
+<h3 id="step-5-edit-and-search-again">Step 5: Edit and search again</h3>
+
+<p>If the list omits a model that Dana knows of, Dana adds a term to the box and searches again. Whatever the user types is sent to PubMed exactly as written.</p>
+
+<p>By the end, Dana has a short list of papers to read in full and the exact search behind it, ready to paste into the background section of their study notes.</p>
+
+<hr />
+
+<h2 id="lessons-learned">Lessons Learned</h2>
+
+<p>Building the first version taught me more about where to put the AI than about the AI itself.</p>
+
+<ol>
+  <li><strong>Keep the model off the path that must be repeatable.</strong> Search and ranking are rules and code. The model only chooses among sentences the code already found.</li>
+  <li><strong>Show the search.</strong> An editable search line costs almost nothing to build, and it lets the reader catch a bad search in seconds.</li>
+  <li><strong>Quote, don’t paraphrase.</strong> When the page shows a paper’s own words, the reader can check each one against its source.</li>
+  <li><strong>A static site goes a long way.</strong> With search, ranking and the model in the browser, there’s no server to run and nothing to pay for hosting.</li>
+</ol>
+
+<p>The follow-up post covers how well each part works, with the measured results, and what didn’t work along the way.</p>
+
+<hr />
+
+<h2 id="try-it">Try It</h2>
+
+<p>The live demo is at <a href="https://datagodzilla.github.io/papergraph-lite/">datagodzilla.github.io/papergraph-lite</a>. Its heading reads “PaperGraph Lite”. Try Dana’s LACE question or one of the other examples, then edit the search and run it again.</p>
+
+<blockquote>
+  <p><strong>Intended use:</strong> a research tool, not for patient care. Don’t enter patient information.</p>
+</blockquote>
+
+<p>The code is public under the Apache License 2.0 at <a href="https://github.com/datagodzilla/papergraph-lite">datagodzilla/papergraph-lite</a>. Questions and requests go to <a href="https://github.com/datagodzilla/papergraph-lite/issues">GitHub Issues</a>.</p>
+
+<hr />
+
+<h2 id="further-reading">Further Reading</h2>
+
+<ul>
+  <li><a href="https://pubmed.ncbi.nlm.nih.gov/help/">PubMed Help</a>: how PubMed reads and expands a search</li>
+  <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK25501/">Entrez Programming Utilities (E-utilities)</a>: the API behind the live search</li>
+  <li><a href="https://www.ncbi.nlm.nih.gov/home/about/policies/">NCBI policies</a>: the terms for using NCBI data and services</li>
+  <li><a href="https://icite.od.nih.gov/">NIH iCite</a>: the citation counts on each card</li>
+  <li><a href="https://langchain-ai.github.io/langgraphjs/">LangGraph.js documentation</a>: the graph library that runs the steps</li>
+  <li><a href="https://github.com/mlc-ai/web-llm">WebLLM</a>: running language models in the browser</li>
+  <li><a href="https://huggingface.co/ncbi/MedCPT-Cross-Encoder">MedCPT Cross-Encoder</a>: the biomedical ranking model</li>
+  <li><a href="https://github.com/datagodzilla/papergraph-lite">Source code on GitHub</a></li>
+</ul>
+
+<hr />
+
+<p><em>The next time a search box hands you a ranked list, ask what it actually searched for. PubIntelligence answers that question on the screen, before you read a single abstract.</em></p>
+
+</article>
+
+
+
+<footer class="post-footer">
+    
+    <p><em>Have thoughts on this post? Feel free to reach out or share your experience.</em></p>
+    
+    
+    
+    <div class="tags-list">
+        <strong>Tags:</strong>
+        
+        
+        
+        
+        <a href="/tags/#pubmed" class="tag">PubMed</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#literature-search" class="tag">Literature-Search</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#clinical-ai" class="tag">Clinical-AI</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#healthcare-ai" class="tag tag-nlp">Healthcare-AI</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#rag" class="tag">RAG</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#langgraph" class="tag">LangGraph</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#webllm" class="tag">WebLLM</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#in-browser-llm" class="tag">In-Browser-LLM</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#evidence-review" class="tag">Evidence-Review</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#tutorial" class="tag tag-tutorial">Tutorial</a>
+        
+        
+    </div>
+    
+    
+    <nav class="post-navigation">
+        
+        <a href="/blog/healthplus-patient-management-fhir-app/" class="nav-prev">
+            <span class="nav-label">← Previous</span>
+            <span class="nav-title">Building a FHIR-Powered Clinical Portal: The He...</span>
+        </a>
+        
+        
+    </nav>
+</footer>
+
+    </main>
+    
+    <footer class="site-footer">
+    <div class="footer-container">
+        <div class="footer-grid">
+            <div>
+                <div class="footer-brand">Clinical AI Insider</div>
+                <p class="footer-tagline">Deep dives into healthcare interoperability, NLP pipelines, and real-world evidence generation. Building bridges between clinical data and actionable insights.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Content</h4>
+                <ul>
+                    <li><a href="/blog/">All Posts</a></li>
+                    <li><a href="/tags/">Tags</a></li>
+                    <li><a href="/projects/">Projects</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Resources</h4>
+                <ul>
+                    
+                    <li><a href="https://ohdsi.org">OHDSI.org</a></li>
+                    
+                    <li><a href="https://forums.ohdsi.org">OHDSI Forums</a></li>
+                    
+                    <li><a href="https://github.com/OHDSI">OHDSI GitHub</a></li>
+                    
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Connect</h4>
+                <ul>
+                    <li><a href="https://github.com/datagodzilla">GitHub</a></li>
+                    <li><a href="https://linkedin.com/in/lsurampudi">LinkedIn</a></li>
+                    <li><a href="/about/">About</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>© 2026 Clinical AI Insider</span>
+            <span>Built with Jekyll</span>
+        </div>
+    </div>
+</footer>
+
+
+    <!-- Floating Scroll Navigation -->
+<div class="scroll-nav" id="scrollNav">
+    <button class="scroll-nav-btn scroll-to-top" id="scrollToTop" aria-label="Scroll to top" title="Go to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+    <button class="scroll-nav-btn scroll-to-bottom" id="scrollToBottom" aria-label="Scroll to bottom" title="Go to bottom">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+    </button>
+</div>
+
+<style>
+/* Floating Scroll Navigation */
+.scroll-nav {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    pointer-events: none;
+}
+
+.scroll-nav.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.scroll-nav-btn {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Anthropic salmon/terracotta */
+    background: rgba(217, 119, 87, 0.12);
+    color: #D97757;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow:
+        0 4px 16px rgba(217, 119, 87, 0.1),
+        0 2px 8px rgba(0, 0, 0, 0.04),
+        inset 0 1px 1px rgba(255, 255, 255, 0.4);
+}
+
+.scroll-nav-btn:hover {
+    background: rgba(217, 119, 87, 0.22);
+    transform: scale(1.08);
+    box-shadow:
+        0 6px 24px rgba(217, 119, 87, 0.18),
+        0 4px 12px rgba(0, 0, 0, 0.06),
+        inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+
+.scroll-nav-btn:active {
+    transform: scale(0.95);
+}
+
+.scroll-nav-btn svg {
+    transition: transform 0.2s ease;
+}
+
+.scroll-nav-btn:hover svg {
+    transform: translateY(-2px);
+}
+
+.scroll-to-bottom:hover svg {
+    transform: translateY(2px);
+}
+
+/* Hide on small screens or when not needed */
+@media (max-width: 768px) {
+    .scroll-nav {
+        bottom: 20px;
+        right: 20px;
+    }
+
+    .scroll-nav-btn {
+        width: 56px;
+        height: 56px;
+    }
+
+    .scroll-nav-btn svg {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+/* Pill variant for combined button (alternative style) */
+.scroll-nav.pill-style {
+    flex-direction: row;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 24px;
+    padding: 5px;
+    gap: 4px;
+    box-shadow:
+        0 4px 20px rgba(0, 0, 0, 0.08),
+        0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.scroll-nav.pill-style .scroll-nav-btn {
+    width: 30px;
+    height: 30px;
+    background: transparent;
+    box-shadow: none;
+}
+
+.scroll-nav.pill-style .scroll-nav-btn:hover {
+    background: rgba(217, 119, 87, 0.15);
+}
+</style>
+
+<script>
+(function() {
+    const scrollNav = document.getElementById('scrollNav');
+    const scrollToTop = document.getElementById('scrollToTop');
+    const scrollToBottom = document.getElementById('scrollToBottom');
+
+    // Show/hide based on scroll position
+    function toggleScrollNav() {
+        const scrollY = window.scrollY;
+        const windowHeight = window.innerHeight;
+        const docHeight = document.documentElement.scrollHeight;
+
+        // Show when scrolled more than 300px
+        if (scrollY > 300) {
+            scrollNav.classList.add('visible');
+        } else {
+            scrollNav.classList.remove('visible');
+        }
+
+        // Hide bottom button when near bottom
+        if (scrollY + windowHeight >= docHeight - 100) {
+            scrollToBottom.style.opacity = '0.3';
+            scrollToBottom.style.pointerEvents = 'none';
+        } else {
+            scrollToBottom.style.opacity = '1';
+            scrollToBottom.style.pointerEvents = 'auto';
+        }
+
+        // Hide top button when at top
+        if (scrollY < 100) {
+            scrollToTop.style.opacity = '0.3';
+            scrollToTop.style.pointerEvents = 'none';
+        } else {
+            scrollToTop.style.opacity = '1';
+            scrollToTop.style.pointerEvents = 'auto';
+        }
+    }
+
+    // Smooth scroll to top
+    scrollToTop.addEventListener('click', function() {
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+    });
+
+    // Smooth scroll to bottom
+    scrollToBottom.addEventListener('click', function() {
+        window.scrollTo({
+            top: document.documentElement.scrollHeight,
+            behavior: 'smooth'
+        });
+    });
+
+    // Listen for scroll events (throttled)
+    let ticking = false;
+    window.addEventListener('scroll', function() {
+        if (!ticking) {
+            window.requestAnimationFrame(function() {
+                toggleScrollNav();
+                ticking = false;
+            });
+            ticking = true;
+        }
+    });
+
+    // Initial check
+    toggleScrollNav();
+})();
+</script>
+
+
+</body>
+</html>
