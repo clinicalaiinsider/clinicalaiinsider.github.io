@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    
+    <title>PubIntelligence: How Well It Works and What I Learned Building It | Clinical AI Insider</title>
+    <meta name="description" content="What is live in PubIntelligence today, what the measurements show for search, the quoted answer, MedCPT reranking and the number reader, and the engineering ...">
+    
+    <meta name="author" content="Clinical AI Insider">
+    
+    <!-- Open Graph -->
+    <meta property="og:title" content="PubIntelligence: How Well It Works and What I Learned Building It">
+    <meta property="og:description" content="What is live in PubIntelligence today, what the measurements show for search, the quoted answer, MedCPT reranking and the number reader, and the engineering ...">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://clinicalaiinsider.github.io/blog/pubintelligence-how-well-it-works/">
+    <meta property="og:image" content="https://clinicalaiinsider.github.io/assets/images/posts/papergraph-lite-results-hero.png">
+    
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="PubIntelligence: How Well It Works and What I Learned Building It">
+    <meta name="twitter:description" content="What is live in PubIntelligence today, what the measurements show for search, the quoted answer, MedCPT reranking and the number reader, and the engineering ...">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="/assets/css/main.css?v=1797257937">
+
+    <!-- Visual Storytelling Components -->
+    <link rel="stylesheet" href="/assets/css/visual-storytelling.css">
+    <link rel="stylesheet" href="/assets/css/visual-storytelling-expanded.css">
+
+    <!-- Mermaid (conditional) -->
+    
+    
+    <!-- MathJax (conditional) -->
+    
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="/assets/images/favicon.png">
+    
+    <!-- RSS -->
+    <link rel="alternate" type="application/rss+xml" title="Clinical AI Insider" href="/feed.xml">
+    
+    <!-- Canonical -->
+    <link rel="canonical" href="https://clinicalaiinsider.github.io/blog/pubintelligence-how-well-it-works/">
+</head>
+<body>
+    
+    <header class="site-header">
+    <div class="header-container">
+        <a href="/" class="site-title">Clinical AI Insider</a>
+        <nav class="site-nav">
+            
+            <a href="/blog/">Blog</a>
+            
+            <a href="/projects/">Projects</a>
+            
+            <a href="/about/">About</a>
+            
+        </nav>
+        <button class="nav-toggle" aria-label="Toggle navigation">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+    </div>
+</header>
+
+    
+    <main class="container">
+        <header class="post-header">
+    <h1 class="post-title">PubIntelligence: How Well It Works and What I Learned Building It</h1>
+    <div class="post-meta">
+        <time datetime="2026-12-14T00:00:00-05:00">December 14, 2026</time>
+        <span class="meta-separator">·</span>
+        <span>9 min read</span>
+        
+        <span class="meta-separator">·</span>
+        
+        
+        
+        
+        <a href="/tags/#pubmed" class="tag">PubMed</a>
+        
+        
+        
+        
+        
+        <a href="/tags/#literature-search" class="tag">Literature-Search</a>
+        
+        
+        
+        
+        
+        <a href="/tags/#clinical-ai" class="tag">Clinical-AI</a>
+        
+        
+        
+    </div>
+</header>
+
+<article class="post-content">
+    <h1 id="pubintelligence-how-well-it-works-and-what-i-learned-building-it">PubIntelligence: How Well It Works and What I Learned Building It</h1>
+
+<blockquote>
+  <p><em>“An answer rate isn’t evidence of honesty. Twice, a run that answered every question was hiding quotes that didn’t hold up, and only reading them caught it.”</em></p>
+</blockquote>
+
+<hr />
+
+<!-- toc -->
+<h2 id="contents">Contents</h2>
+
+<ul>
+  <li><a href="#introduction">Introduction</a>
+    <ul>
+      <li><a href="#what-this-post-covers">What This Post Covers</a></li>
+    </ul>
+  </li>
+  <li><a href="#whats-live-today">What’s Live Today</a></li>
+  <li><a href="#how-it-works-as-built">How It Works, As Built</a></li>
+  <li><a href="#measured-results">Measured Results</a></li>
+  <li><a href="#not-on-the-public-site">Not on the Public Site</a></li>
+  <li><a href="#lessons-learned">Lessons Learned</a>
+    <ul>
+      <li><a href="#technical-lessons">Technical lessons</a></li>
+      <li><a href="#delivery-lessons">Delivery lessons</a></li>
+      <li><a href="#what-id-tell-another-builder">What I’d tell another builder</a></li>
+    </ul>
+  </li>
+  <li><a href="#try-it">Try It</a></li>
+  <li><a href="#further-reading">Further Reading</a></li>
+</ul>
+
+<!-- /toc -->
+
+<h2 id="introduction">Introduction</h2>
+
+<p>In the <a href="/blog/pubintelligence-a-pubmed-search-that-shows-its-work/">first post</a>, I introduced PubIntelligence and the searcher’s question behind it: which papers answer my question, which sentences in them matter, and how exactly were they found?</p>
+
+<p>This post is about how well it does that. The short version: <strong>search is live and found a relevant paper in the top 5 for all 10 of my test questions. The quoted answer and MedCPT reranking work in testing but aren’t on the public site, and the number reader missed too many values, so it stays off.</strong></p>
+
+<p>PubIntelligence is built on the open-source PaperGraph Lite project. The live site and the repository still carry that name.</p>
+
+<h3 id="what-this-post-covers">What This Post Covers</h3>
+
+<ul>
+  <li><strong>What’s live:</strong> the features available today to Dana, the hypothetical user introduced in the first post: a clinical data scientist who reviews the evidence before planning a study</li>
+  <li><strong>How it works as built:</strong> the request flow, from GitHub to the visitor’s browser</li>
+  <li><strong>Measured results:</strong> each one with its denominator</li>
+  <li><strong>What isn’t on the public site, and why</strong></li>
+  <li><strong>Lessons learned,</strong> including the parts that didn’t work</li>
+</ul>
+
+<hr />
+
+<h2 id="whats-live-today">What’s Live Today</h2>
+
+<p>PaperGraph Lite is a free website that runs in your browser and searches PubMed live. The search has been public since 6 December 2026.</p>
+
+<p>On the public site, the user, Dana, can do the following:</p>
+
+<ol>
+  <li><strong>Type a question in plain English.</strong> Three example questions sit under the search box for a first try.</li>
+  <li><strong>See the exact search.</strong> Fixed rules, not AI, turn the question into topic phrases, shown in an editable box.</li>
+  <li><strong>Read the highlighted sentences first.</strong> Each paper card marks the abstract sentences that best match the question.</li>
+  <li><strong>Screen papers fast.</strong> Each card shows a study-type label that names its source, a “Retracted” mark when PubMed’s record says so, and a citation count from NIH iCite, or “Not available”.</li>
+  <li><strong>Narrow the list.</strong> A comparison table shows year, study type and citations, with filters for both. Results come in pages of 10.</li>
+</ol>
+
+<p>PubMed and NIH iCite supply the data. Neither service endorses this project.</p>
+
+<hr />
+
+<h2 id="how-it-works-as-built">How It Works, As Built</h2>
+
+<p>All run-time work happens in the visitor’s browser; GitHub only hosts the files. Here’s the request flow:</p>
+
+<p><img src="/assets/images/posts/papergraph-lite-fig-2.png" alt="Request flow as built: the developer pushes to main, CI tests and builds, GitHub Pages serves static files, and the visitor's browser runs the input guard and query rules, searches PubMed, then ranks and extracts evidence sentences. The opt-in WebLLM step, marked off today, picks sentences, and checks plus an output guard show quotes with sources" />
+<em>The request flow as built. The WebLLM step is drawn because it exists in the code; it is off on the public site.</em></p>
+
+<p>The search half uses no model. One fixed LangGraph.js graph runs the input guard, search rules, PubMed search, record fetch, ranking and evidence steps in order. If no papers come back, the rules drop the last phrase and retry, up to 3 tries.</p>
+
+<p>The optional answer works differently from a chatbot. The model, Llama-3.2-3B-Instruct running in the browser through WebLLM, writes no text: it sees up to 8 abstract sentences from this search and picks sentence IDs. The page then quotes at most 4 of them word for word, with this label: “Sentences picked by a small AI model and quoted word for word from the abstracts. No person has reviewed the choice.”</p>
+
+<p>Every Monday, a scheduled job re-runs the 10 test questions against live PubMed and records the score in LangSmith. A public <code class="language-plaintext highlighter-rouge">/admin</code> page on the site shows the committed eval results and the deploy history.</p>
+
+<hr />
+
+<h2 id="measured-results">Measured Results</h2>
+
+<p>I wrote 10 new test questions and rated the papers myself. Here’s what each part of the tool did on them, with its denominator:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>What I measured</th>
+      <th>How</th>
+      <th>Result</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Search: a paper I rate relevant in the top 5</td>
+      <td>10 test questions, live PubMed</td>
+      <td>9 of 10 on the first scored run; 10 of 10 after I changed the search to keep the question’s topic; 10 of 10 again on the first weekly run, after I rated 6 newly seen papers</td>
+    </tr>
+    <tr>
+      <td>Quoted answer: questions answered</td>
+      <td>10 test questions, three live runs on the same build</td>
+      <td>10, 10 and 9 of 10; the one miss was a PubMed search that failed</td>
+    </tr>
+    <tr>
+      <td>Quoted answer: unsupported quotes</td>
+      <td>I read all 35 distinct quotes from those runs</td>
+      <td>0 of 35 unsupported</td>
+    </tr>
+    <tr>
+      <td>MedCPT reranking, first version</td>
+      <td>nDCG@10 from my blind 0 to 2 ratings; median time for 50 papers</td>
+      <td>0.900 against PubMed’s 0.820; 119.2 s</td>
+    </tr>
+    <tr>
+      <td>MedCPT reranking on the graphics chip (WebGPU)</td>
+      <td>Same ratings and timing</td>
+      <td>0.896 against PubMed’s 0.806; 10.7 s</td>
+    </tr>
+    <tr>
+      <td>Number reader</td>
+      <td>30 fresh abstracts I labelled blind</td>
+      <td>70 of 78 values shown were correct (0.897); 70 of 116 labelled values were found (0.603)</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>nDCG@10 scores how well the top 10 papers are ordered, from 0 to 1, with higher meaning the papers I rated most relevant sit nearer the top. On these 10 questions, MedCPT ordered the papers better than PubMed’s own order in both versions; what changed between the versions was speed.</p>
+
+<p>I rated the MedCPT papers blind to which order each one came from. The 10.7-second timing was measured on one laptop, with a WebGPU adapter that supports half precision, so other machines may be slower.</p>
+
+<p>Ten questions is a small set. It finds failures well, but it can’t prove how the tool will do on questions I didn’t write.</p>
+
+<hr />
+
+<h2 id="not-on-the-public-site">Not on the Public Site</h2>
+
+<p>Three features are built and tested but switched off for visitors. Here’s why each one is off:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Feature</th>
+      <th>Why it’s not on the public site</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Short answer made of quoted sentences</td>
+      <td>It’s switched off for now. It needs a model download of about 1.8 GB and a browser with WebGPU, and I haven’t turned it on for visitors</td>
+    </tr>
+    <tr>
+      <td>MedCPT reranking</td>
+      <td>Its speed was measured on one WebGPU laptop; on other machines it may be much slower, so PubMed’s order stays the only one</td>
+    </tr>
+    <tr>
+      <td>Numbers by rule (accuracy figures, ratios, sample sizes)</td>
+      <td>It missed 46 of 116 labelled values, and 8 of the 78 values it showed were wrong, so it stays off</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Each feature sits behind its own switch, and all three switches are off in the public build.</p>
+
+<hr />
+
+<h2 id="lessons-learned">Lessons Learned</h2>
+
+<p>Most of what went wrong came from what the model was given, or from checks that let errors through. Here’s each lesson, with the evidence behind it.</p>
+
+<h3 id="technical-lessons">Technical lessons</h3>
+
+<ol>
+  <li>
+    <p><strong>Fresh test sets keep you honest.</strong> The number reader went through three labelled sets of 30 abstracts each. Precision and recall were 0.897 and 0.530 on the first, 0.943 and 0.651 on the second, and 0.897 and 0.603 on the third. Each rule fix raised the scores on abstracts I’d already studied, and then fell short on a set it had never seen.</p>
+  </li>
+  <li>
+    <p><strong>Let the model pick, not write.</strong> The first live run of the answer, which asked the model to reword sentences into claims, answered 3 of 10 questions. The checks held back 4 of the other 7, 3 of them because a claim used a word its sentences didn’t contain. A looser check raised the count, but a review found unsupported claims it had let through, so I reverted it and switched to quoting.</p>
+  </li>
+  <li>
+    <p><strong>Look at the inputs before blaming the model.</strong> The pick-and-quote version answered 10 of 10 on its first two runs, and my review then found 24 of 38 quotes unsupported. The cause wasn’t the model: the search had dropped the question’s topic, and the evidence offered background sentences. Fixing both in code, before the model picks, gave the 0 of 35 result.</p>
+  </li>
+  <li>
+    <p><strong>Temperature 0 doesn’t mean repeatable.</strong> Two answer runs at temperature 0 differed on 3 of 10 questions. I now score the answer on two live runs, not one.</p>
+  </li>
+  <li>
+    <p><strong>A timer can’t fire on a blocked thread.</strong> In the first live check, MedCPT scored for up to about two minutes against a 60-second time limit, and the page still showed its order. Scoring blocked the page’s main thread, so the timer never ran. Moving scoring into a Web Worker fixed the timer and exposed the real speed, a median of 119.2 s for 50 papers; running it on the graphics chip brought that to 10.7 s.</p>
+  </li>
+</ol>
+
+<h3 id="delivery-lessons">Delivery lessons</h3>
+
+<ol>
+  <li>
+    <p><strong>A green deploy is a release.</strong> On 9 December, a routine push deployed the unfinished answer to the public site. I restored the search-only build, paused deploys, and added an off switch plus a test that inspects the built site. Its first run caught a leftover model paragraph in the privacy notice.</p>
+  </li>
+  <li>
+    <p><strong>A green job can hide a skipped step.</strong> The first weekly search run never reached LangSmith, because the repository had no API key secret, yet the job showed green. With the secret added, the next run uploaded 10 examples. A missing key still skips without a warning, so a green job alone doesn’t prove the upload happened.</p>
+  </li>
+</ol>
+
+<h3 id="what-id-tell-another-builder">What I’d tell another builder</h3>
+
+<ol>
+  <li>
+    <p><strong>Count the answers, but read them too.</strong> Twice, runs that answered 10 of 10 hid unsupported claims or quotes that only a person’s review caught.</p>
+  </li>
+  <li>
+    <p><strong>Fix the pipeline before the prompt.</strong> The biggest gains came from the search and the evidence selection, not a bigger model or a cleverer prompt.</p>
+  </li>
+</ol>
+
+<hr />
+
+<h2 id="try-it">Try It</h2>
+
+<p>The live demo is at <a href="https://datagodzilla.github.io/papergraph-lite/">datagodzilla.github.io/papergraph-lite</a>. Try Dana’s LACE question, or one of the three examples, then edit the search and run it again.</p>
+
+<blockquote>
+  <p><strong>Intended use:</strong> a research tool, not for patient care. Don’t enter patient information.</p>
+</blockquote>
+
+<p>The code is public under the Apache License 2.0 at <a href="https://github.com/datagodzilla/papergraph-lite">datagodzilla/papergraph-lite</a>. With Node 22, these commands install, start and test it locally:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npm <span class="nt">--prefix</span> web ci         <span class="c"># install from the lockfile</span>
+npm <span class="nt">--prefix</span> web run dev    <span class="c"># local dev server</span>
+npm <span class="nt">--prefix</span> web <span class="nb">test</span>       <span class="c"># unit tests on synthetic data, no network</span>
+</code></pre></div></div>
+
+<p>The unit tests run on synthetic fixtures, so they need no network and no keys. Questions and requests go to <a href="https://github.com/datagodzilla/papergraph-lite/issues">GitHub Issues</a>.</p>
+
+<hr />
+
+<h2 id="further-reading">Further Reading</h2>
+
+<ul>
+  <li><a href="/blog/pubintelligence-a-pubmed-search-that-shows-its-work/">Introducing PubIntelligence: A PubMed Search That Shows Its Work</a>: the first post, with the walkthrough</li>
+  <li><a href="https://huggingface.co/ncbi/MedCPT-Cross-Encoder">MedCPT Cross-Encoder</a>: the biomedical ranking model</li>
+  <li><a href="https://huggingface.co/mlc-ai/Llama-3.2-3B-Instruct-q4f16_1-MLC">Llama-3.2-3B-Instruct for WebLLM</a>: the model build behind the quoted answer</li>
+  <li><a href="https://github.com/mlc-ai/web-llm">WebLLM</a>: running language models in the browser</li>
+  <li><a href="https://langchain-ai.github.io/langgraphjs/">LangGraph.js documentation</a>: the graph library that runs the steps</li>
+  <li><a href="https://pubmed.ncbi.nlm.nih.gov/help/">PubMed Help</a>: how PubMed reads and expands a search</li>
+  <li><a href="https://github.com/datagodzilla/papergraph-lite">Source code on GitHub</a></li>
+</ul>
+
+<hr />
+
+<p><em>A small model in the browser can be useful for research work, as long as it only points at evidence and code checks every pointer. The hard part wasn’t the model; it was making sure the model saw the right sentences in the first place.</em></p>
+
+</article>
+
+
+
+<footer class="post-footer">
+    
+    <p><em>Have thoughts on this post? Feel free to reach out or share your experience.</em></p>
+    
+    
+    
+    <div class="tags-list">
+        <strong>Tags:</strong>
+        
+        
+        
+        
+        <a href="/tags/#pubmed" class="tag">PubMed</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#literature-search" class="tag">Literature-Search</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#clinical-ai" class="tag">Clinical-AI</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#healthcare-ai" class="tag tag-nlp">Healthcare-AI</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#rag" class="tag">RAG</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#llm-evaluation" class="tag">LLM-Evaluation</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#medcpt" class="tag">MedCPT</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#webllm" class="tag">WebLLM</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#in-browser-llm" class="tag">In-Browser-LLM</a> · 
+        
+        
+        
+        
+        
+        <a href="/tags/#evidence-review" class="tag">Evidence-Review</a>
+        
+        
+    </div>
+    
+    
+    <nav class="post-navigation">
+        
+        <a href="/blog/pubintelligence-a-pubmed-search-that-shows-its-work/" class="nav-prev">
+            <span class="nav-label">← Previous</span>
+            <span class="nav-title">Introducing PubIntelligence: A PubMed Search Th...</span>
+        </a>
+        
+        
+    </nav>
+</footer>
+
+    </main>
+    
+    <footer class="site-footer">
+    <div class="footer-container">
+        <div class="footer-grid">
+            <div>
+                <div class="footer-brand">Clinical AI Insider</div>
+                <p class="footer-tagline">Deep dives into healthcare interoperability, NLP pipelines, and real-world evidence generation. Building bridges between clinical data and actionable insights.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Content</h4>
+                <ul>
+                    <li><a href="/blog/">All Posts</a></li>
+                    <li><a href="/tags/">Tags</a></li>
+                    <li><a href="/projects/">Projects</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Resources</h4>
+                <ul>
+                    
+                    <li><a href="https://ohdsi.org">OHDSI.org</a></li>
+                    
+                    <li><a href="https://forums.ohdsi.org">OHDSI Forums</a></li>
+                    
+                    <li><a href="https://github.com/OHDSI">OHDSI GitHub</a></li>
+                    
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Connect</h4>
+                <ul>
+                    <li><a href="https://github.com/datagodzilla">GitHub</a></li>
+                    <li><a href="https://linkedin.com/in/lsurampudi">LinkedIn</a></li>
+                    <li><a href="/about/">About</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>© 2026 Clinical AI Insider</span>
+            <span>Built with Jekyll</span>
+        </div>
+    </div>
+</footer>
+
+
+    <!-- Floating Scroll Navigation -->
+<div class="scroll-nav" id="scrollNav">
+    <button class="scroll-nav-btn scroll-to-top" id="scrollToTop" aria-label="Scroll to top" title="Go to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+    <button class="scroll-nav-btn scroll-to-bottom" id="scrollToBottom" aria-label="Scroll to bottom" title="Go to bottom">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+    </button>
+</div>
+
+<style>
+/* Floating Scroll Navigation */
+.scroll-nav {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    pointer-events: none;
+}
+
+.scroll-nav.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.scroll-nav-btn {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Anthropic salmon/terracotta */
+    background: rgba(217, 119, 87, 0.12);
+    color: #D97757;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow:
+        0 4px 16px rgba(217, 119, 87, 0.1),
+        0 2px 8px rgba(0, 0, 0, 0.04),
+        inset 0 1px 1px rgba(255, 255, 255, 0.4);
+}
+
+.scroll-nav-btn:hover {
+    background: rgba(217, 119, 87, 0.22);
+    transform: scale(1.08);
+    box-shadow:
+        0 6px 24px rgba(217, 119, 87, 0.18),
+        0 4px 12px rgba(0, 0, 0, 0.06),
+        inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+
+.scroll-nav-btn:active {
+    transform: scale(0.95);
+}
+
+.scroll-nav-btn svg {
+    transition: transform 0.2s ease;
+}
+
+.scroll-nav-btn:hover svg {
+    transform: translateY(-2px);
+}
+
+.scroll-to-bottom:hover svg {
+    transform: translateY(2px);
+}
+
+/* Hide on small screens or when not needed */
+@media (max-width: 768px) {
+    .scroll-nav {
+        bottom: 20px;
+        right: 20px;
+    }
+
+    .scroll-nav-btn {
+        width: 56px;
+        height: 56px;
+    }
+
+    .scroll-nav-btn svg {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+/* Pill variant for combined button (alternative style) */
+.scroll-nav.pill-style {
+    flex-direction: row;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 24px;
+    padding: 5px;
+    gap: 4px;
+    box-shadow:
+        0 4px 20px rgba(0, 0, 0, 0.08),
+        0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.scroll-nav.pill-style .scroll-nav-btn {
+    width: 30px;
+    height: 30px;
+    background: transparent;
+    box-shadow: none;
+}
+
+.scroll-nav.pill-style .scroll-nav-btn:hover {
+    background: rgba(217, 119, 87, 0.15);
+}
+</style>
+
+<script>
+(function() {
+    const scrollNav = document.getElementById('scrollNav');
+    const scrollToTop = document.getElementById('scrollToTop');
+    const scrollToBottom = document.getElementById('scrollToBottom');
+
+    // Show/hide based on scroll position
+    function toggleScrollNav() {
+        const scrollY = window.scrollY;
+        const windowHeight = window.innerHeight;
+        const docHeight = document.documentElement.scrollHeight;
+
+        // Show when scrolled more than 300px
+        if (scrollY > 300) {
+            scrollNav.classList.add('visible');
+        } else {
+            scrollNav.classList.remove('visible');
+        }
+
+        // Hide bottom button when near bottom
+        if (scrollY + windowHeight >= docHeight - 100) {
+            scrollToBottom.style.opacity = '0.3';
+            scrollToBottom.style.pointerEvents = 'none';
+        } else {
+            scrollToBottom.style.opacity = '1';
+            scrollToBottom.style.pointerEvents = 'auto';
+        }
+
+        // Hide top button when at top
+        if (scrollY < 100) {
+            scrollToTop.style.opacity = '0.3';
+            scrollToTop.style.pointerEvents = 'none';
+        } else {
+            scrollToTop.style.opacity = '1';
+            scrollToTop.style.pointerEvents = 'auto';
+        }
+    }
+
+    // Smooth scroll to top
+    scrollToTop.addEventListener('click', function() {
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+    });
+
+    // Smooth scroll to bottom
+    scrollToBottom.addEventListener('click', function() {
+        window.scrollTo({
+            top: document.documentElement.scrollHeight,
+            behavior: 'smooth'
+        });
+    });
+
+    // Listen for scroll events (throttled)
+    let ticking = false;
+    window.addEventListener('scroll', function() {
+        if (!ticking) {
+            window.requestAnimationFrame(function() {
+                toggleScrollNav();
+                ticking = false;
+            });
+            ticking = true;
+        }
+    });
+
+    // Initial check
+    toggleScrollNav();
+})();
+</script>
+
+
+</body>
+</html>
