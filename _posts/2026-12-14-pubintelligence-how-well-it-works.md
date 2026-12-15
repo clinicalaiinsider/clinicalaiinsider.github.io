@@ -10,6 +10,9 @@ excerpt: "On 10 test questions, a relevant paper reached the top 5 for all 10. O
 image: /assets/images/posts/papergraph-lite-results-hero.png
 reading_time: 9
 toc: true
+toc_float: true
+zoom: true
+doc_style: true
 mermaid: false
 comments: true
 keywords: [PubMed search tool, evidence sentences, LLM evaluation, extractive answers, in-browser LLM, MedCPT]
@@ -78,7 +81,8 @@ PubMed and NIH iCite supply the data. Neither service endorses this project.
 All run-time work happens in the visitor's browser; GitHub only hosts the files. Here's the request flow:
 
 ![Request flow as built: the developer pushes to main, CI tests and builds, GitHub Pages serves static files, and the visitor's browser runs the input guard and query rules, searches PubMed, then ranks and extracts evidence sentences. The opt-in WebLLM step, marked off today, picks sentences, and checks plus an output guard show quotes with sources](/assets/images/posts/papergraph-lite-fig-2.png)
-*The request flow as built. The WebLLM step is drawn because it exists in the code; it is off on the public site.*
+
+*Figure 1. The request flow as built. The WebLLM step is drawn because it exists in the code; it is off on the public site.*
 
 The search half uses no model. One fixed LangGraph.js graph runs the input guard, search rules, PubMed search, record fetch, ranking and evidence steps in order. If no papers come back, the rules drop the last phrase and retry, up to 3 tries.
 

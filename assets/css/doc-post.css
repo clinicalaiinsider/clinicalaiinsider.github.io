@@ -185,7 +185,10 @@ body.doc-style .post-content blockquote p:first-child > strong:first-child { dis
 
 /* Figure captions: an italic line straight after a figure, centred and muted */
 body.doc-style .post-content p:has(> img:only-child) + p > em:only-child,
-body.doc-style .post-content .zoomable + p > em:only-child { display: block; text-align: center; color: var(--dp-text-2); font-size: 0.95rem; }
+body.doc-style .post-content .zoomable + p > em:only-child,
+/* Fallback: a caption written on the line right after the image stays in the image's paragraph. */
+body.doc-style .post-content img + em,
+body.doc-style .post-content .zoomable + em { display: block; text-align: center; color: var(--dp-text-2); font-size: 0.95rem; }
 
 /* ---------- Print ---------- */
 @media print {

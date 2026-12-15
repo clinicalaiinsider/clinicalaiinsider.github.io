@@ -10,6 +10,9 @@ excerpt: "A literature search you can't see is a search you can't check. PubInte
 image: /assets/images/posts/papergraph-lite-intro-hero.png
 reading_time: 8
 toc: true
+toc_float: true
+zoom: true
+doc_style: true
 mermaid: false
 comments: true
 keywords: [PubMed search tool, evidence sentences, in-browser LLM, literature review before a study, LangGraph.js, WebLLM]
@@ -58,7 +61,8 @@ This post follows a user of PubIntelligence who wants to know what the published
 The figure below shows the first screen the user sees, with the example question entered:
 
 ![The PaperGraph Lite start screen: a question box holding the LACE readmission question, a reminder not to enter patient information, a plain privacy notice, and a Search PubMed button](/assets/images/posts/papergraph-lite-getting-started.png)
-*The start screen. The privacy notice under the box says exactly which services see what.*
+
+*Figure 1. The start screen. The privacy notice under the box says exactly which services see what.*
 
 Everything after that click happens in the user's own browser. There's no account, no server of mine in the middle, and nothing to pay.
 
@@ -146,7 +150,8 @@ WebLLM downloads the model once, about 1.8 GB, and runs it on the visitor's own 
 The design keeps the model away from everything that must behave the same way every time. Here's how a question flows through the tool:
 
 ![How PubIntelligence works: your question goes through fixed search rules, the search is shown and editable, PubMed returns up to 100 papers, rules highlight the best-matching sentences, and the results appear. A separate optional answer, not on the public site yet, lets a small model in the browser pick sentences from this search; code checks each pick, and the answer is either quoted word for word with its sources or held back with a reason](/assets/images/posts/papergraph-lite-intro-how-it-works.png)
-*The top row is the live search and uses no model. The dashed panel is the optional answer, which is not on the public site yet.*
+
+*Figure 2. The top row is the live search and uses no model. The dashed panel is the optional answer, which is not on the public site yet.*
 
 Notice that the clay "Results" box is reached without any AI. The model sits in a side panel that only runs when the visitor asks for it.
 
@@ -196,7 +201,8 @@ The same question is one of three examples under the search box, so a first-time
 The page shows exactly what was sent to PubMed, in a box the user can edit:
 
 ![The editable search box on the live site, showing the search sent to PubMed for the LACE readmission question and how PubMed read it](/assets/images/posts/papergraph-lite-search-line.png)
-*The search sent to PubMed, with PubMed's own reading of it underneath. When this screenshot was taken, PubMed found 12 papers.*
+
+*Figure 3. The search sent to PubMed, with PubMed's own reading of it underneath. When this screenshot was taken, PubMed found 12 papers.*
 
 The line underneath shows how PubMed expanded each term. If PubMed interpreted a phrase in a way the user did not intend, they can see it here rather than having to guess.
 
