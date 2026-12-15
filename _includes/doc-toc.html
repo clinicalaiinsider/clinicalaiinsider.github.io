@@ -1,0 +1,159 @@
+<!--
+  doc-toc.html: floating Contents sidebar for blog posts, ported from the doc-export skill
+  (~/.claude/skills/doc-export/assets/toc.html and scripts/html_toc.py). A post turns it on with
+  `toc_float: true`; _layouts/default.html includes this file and loads assets/css/doc-post.css.
+
+  The export builds the sidebar in Python at export time. Jekyll on GitHub Pages can't run that, so this
+  script builds the same markup in the browser from the post's rendered ## and ### headings (kramdown
+  gives each one an id). Headings named "Contents" are skipped, and the post's own Markdown Contents list
+  is wrapped in nav.toc-inline: hidden beside the sidebar on wide screens, shown on narrow screens and in print.
+
+  Wide screens (1100px and up): the column moves left and the sidebar stays fixed to its right. The link
+  for the section in view is highlighted (scrollspy) and kept visible in a long sidebar.
+  Narrow screens: a "Contents" button (bottom left) opens the sidebar as a drawer; a link click, Esc or a
+  click outside closes it.
+-->
+{% raw %}
+<script>
+(function () {
+  'use strict';
+  var article = document.querySelector('.post-content');
+  if (!article) return;
+  var MANUAL = /^(table of )?contents$/i;
+  var ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>';
+  var DOC_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>' +
+    '<path d="M14 2v6h6M8 13h8M8 17h5"/></svg>';
+
+  function label(h) { return h.textContent.replace(/\s+/g, ' ').trim(); }
+
+  // 1. Wrap the post's own Markdown Contents list (an h2 "Contents" and the list after it).
+  Array.prototype.forEach.call(article.querySelectorAll('h2'), function (h) {
+    if (!MANUAL.test(label(h))) return;
+    var list = h.nextElementSibling;
+    var nav = document.createElement('nav');
+    nav.className = 'toc-inline';
+    nav.setAttribute('aria-label', 'Contents');
+    h.parentNode.insertBefore(nav, h);
+    nav.appendChild(h);
+    if (list && (list.tagName === 'UL' || list.tagName === 'OL')) nav.appendChild(list);
+  });
+
+  // 2. Build the sidebar from the real headings, so its links can never be stale.
+  var headings = Array.prototype.filter.call(article.querySelectorAll('h2[id], h3[id]'), function (h) {
+    return !MANUAL.test(label(h));
+  });
+  if (!headings.length) return;
+
+  var root = document.createElement('ul');
+  root.className = 'toc-menu';
+  var lastTop = null;
+  headings.forEach(function (h) {
+    var li = document.createElement('li');
+    var a = document.createElement('a');
+    a.href = '#' + encodeURIComponent(h.id);
+    a.textContent = label(h);
+    li.appendChild(a);
+    if (h.tagName === 'H3' && lastTop) {
+      var sub = lastTop.querySelector('ul');
+      if (!sub) { sub = document.createElement('ul'); sub.className = 'toc-menu'; lastTop.appendChild(sub); }
+      sub.appendChild(li);
+    } else {
+      root.appendChild(li);
+      lastTop = li;
+    }
+  });
+
+  var aside = document.createElement('aside');
+  aside.className = 'toc-float';
+  aside.id = 'toc-float';
+  aside.setAttribute('aria-label', 'Table of contents');
+  var navEl = document.createElement('nav');
+  var title = document.createElement('p');
+  title.className = 'toc-title';
+  title.innerHTML = DOC_ICON + '<span>Contents</span>';
+  navEl.appendChild(title);
+  navEl.appendChild(root);
+  aside.appendChild(navEl);
+
+  var toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'toc-toggle';
+  toggle.setAttribute('aria-controls', 'toc-float');
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.title = 'Contents';
+  toggle.innerHTML = ICON + '<span>Contents</span>';
+  document.body.appendChild(toggle);
+  document.body.appendChild(aside);
+
+  // 3. Scrollspy.
+  var links = Array.prototype.slice.call(aside.querySelectorAll('a[href^="#"]'));
+  var targets = links.map(function (a) {
+    return document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
+  });
+  var OFFSET = 120;  // the sticky header is ~80px tall; a heading is "current" once it passes just below it
+  var active = -1;
+
+  function section(link) {
+    var li = link.parentNode;
+    while (li.parentNode.parentNode && li.parentNode.parentNode.tagName === 'LI') li = li.parentNode.parentNode;
+    return li;
+  }
+
+  function setActive(index) {
+    if (index === active) return;
+    if (active >= 0) {
+      links[active].classList.remove('active');
+      links[active].removeAttribute('aria-current');
+      section(links[active]).classList.remove('active');
+    }
+    active = index;
+    if (index < 0) return;
+    var link = links[index];
+    link.classList.add('active');
+    section(link).classList.add('active');
+    link.setAttribute('aria-current', 'location');
+    var top = link.offsetTop, bottom = top + link.offsetHeight;
+    if (top < aside.scrollTop + 40) aside.scrollTop = Math.max(0, top - 40);
+    else if (bottom > aside.scrollTop + aside.clientHeight - 40) aside.scrollTop = bottom - aside.clientHeight + 40;
+  }
+
+  function update() {
+    var current = -1;
+    for (var i = 0; i < targets.length; i++) {
+      if (targets[i] && targets[i].getBoundingClientRect().top <= OFFSET) current = i;
+    }
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) current = targets.length - 1;
+    setActive(current);
+  }
+
+  var queued = false;
+  function onScroll() {
+    if (queued) return;
+    queued = true;
+    window.requestAnimationFrame(function () { queued = false; update(); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  update();
+
+  // 4. Narrow-screen drawer.
+  function setOpen(open) {
+    document.body.classList.toggle('toc-open', open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  toggle.addEventListener('click', function (event) {
+    event.stopPropagation();
+    setOpen(!document.body.classList.contains('toc-open'));
+  });
+  links.forEach(function (a) { a.addEventListener('click', function () { setOpen(false); }); });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && document.body.classList.contains('toc-open')) { setOpen(false); toggle.focus(); }
+  });
+  document.addEventListener('click', function (event) {
+    if (document.body.classList.contains('toc-open') && !aside.contains(event.target)) setOpen(false);
+  });
+})();
+</script>
+{% endraw %}

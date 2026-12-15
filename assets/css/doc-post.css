@@ -1,0 +1,197 @@
+/*
+  doc-post.css: the docwriter-pro export look for blog posts (doc-export skill, "Blog posts" section).
+  Loaded by _layouts/default.html only when a post turns a feature on in its frontmatter:
+
+    toc_float: true   floating Contents sidebar with scrollspy (_includes/doc-toc.html), body.has-toc
+    zoom: true        expand button on figures and wide code, full-screen viewer (_includes/doc-zoom.html)
+    doc_style: true   tables, code panels, callouts and figure captions as in the HTML export, body.doc-style
+
+  Every rule is scoped to body.doc-post, so posts that don't opt in look exactly as before.
+  Ported from ~/.claude/skills/doc-export/assets/anthropic-doc.css; keep the two in step.
+*/
+
+body.doc-post {
+  --dp-page: #FAF9F5;
+  --dp-panel: #F0EEE6;
+  --dp-panel-gray: #E8E6DC;
+  --dp-border: #E5E2D9;
+  --dp-text: #141413;
+  --dp-text-2: #5C5C5A;
+  --dp-heading: #2C2B25;
+  --dp-muted: #87867F;
+  --dp-manilla: #E3D8B8;
+  --dp-kraft: #C4916E;
+  --dp-clay: #B5694B;
+  --dp-inline-code: #8B1A1A;
+}
+
+/* ---------- Floating Contents (toc_float: true) ---------- */
+@media (prefers-reduced-motion: no-preference) { html:has(body.has-toc) { scroll-behavior: smooth; } }
+/* The site header is sticky, so a heading reached from the contents must stop below it. */
+body.has-toc .post-content h2[id], body.has-toc .post-content h3[id] { scroll-margin-top: 96px; }
+
+/* The post's own Markdown "Contents" list, wrapped by doc-toc.html. Shown on narrow screens and in print. */
+body.has-toc .toc-inline {
+  background: var(--dp-panel);
+  border-radius: 12px;
+  padding: 18px 26px 14px;
+  margin: 1.4em 0 2.2em;
+}
+body.has-toc .toc-inline > h2 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dp-clay);
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+body.has-toc .toc-inline ul { list-style: none; margin: 0; padding: 0; }
+body.has-toc .toc-inline ul ul { padding-left: 1.1em; }
+body.has-toc .toc-inline li { margin: 0; }
+body.has-toc .toc-inline a { font-family: var(--font-sans); font-size: 15px; line-height: 1.6; color: var(--dp-text); text-decoration: none; }
+body.has-toc .toc-inline ul ul a { font-size: 14px; color: var(--dp-text-2); }
+body.has-toc .toc-inline a:hover { color: var(--dp-clay); }
+
+body.has-toc .toc-float { display: none; }
+body.has-toc .toc-float > nav {
+  background: var(--dp-page);
+  border: 1px solid var(--dp-border);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(20, 20, 19, 0.08);
+  overflow: hidden;
+}
+body.has-toc .toc-float ul { list-style: none; margin: 0; padding: 0; }
+body.has-toc .toc-float li { margin: 0; }
+body.has-toc .toc-float .toc-title {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0; padding: 10px 14px;
+  background: var(--dp-heading); color: var(--dp-page);
+  font-family: var(--font-sans); font-weight: 600; font-size: 13px; letter-spacing: 0.02em;
+}
+body.has-toc .toc-float .toc-title svg { color: var(--dp-manilla); flex: none; }
+body.has-toc .toc-float a {
+  display: block;
+  padding: 7px 14px;
+  border-top: 1px solid var(--dp-border);
+  box-shadow: inset 3px 0 0 transparent;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--dp-text-2);
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+body.has-toc .toc-float > nav > ul > li:first-child > a { border-top: 0; }
+body.has-toc .toc-float ul ul a { padding-left: 28px; font-size: 12.5px; font-weight: 400; color: var(--dp-muted); }
+/* Active section: parent row and its sub-rows share a warm-grey band; current row manilla with a clay edge. */
+body.has-toc .toc-float li.active > a, body.has-toc .toc-float li.active li a { background: var(--dp-panel-gray); color: var(--dp-text); }
+body.has-toc .toc-float a.active { background: var(--dp-manilla); color: var(--dp-clay); box-shadow: inset 3px 0 0 var(--dp-clay); }
+body.has-toc .toc-float a:hover { background: var(--dp-manilla); color: var(--dp-clay); box-shadow: inset 3px 0 0 var(--dp-kraft); }
+body.has-toc .toc-float a:focus-visible, body.has-toc .toc-toggle:focus-visible { outline: 2px solid var(--dp-clay); outline-offset: 2px; }
+
+/* Narrow screens: a "Contents" button, bottom left (the scroll buttons sit bottom right, the header on top). */
+body.has-toc .toc-toggle {
+  display: none;
+  position: fixed; bottom: 24px; left: 24px; z-index: 950;
+  align-items: center; gap: 6px;
+  font-family: var(--font-sans); font-size: 13px; font-weight: 500;
+  color: var(--dp-text); background: rgba(240, 238, 230, 0.94);
+  border: 1px solid var(--dp-border); border-radius: 999px;
+  padding: 7px 14px; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(20, 20, 19, 0.10);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+body.has-toc .toc-toggle:hover { background: var(--dp-manilla); }
+
+/* Wide screens: the 720px column moves left so column + 24px gap + 248px sidebar sit centred (992px). */
+@media screen and (min-width: 1100px) {
+  body.has-toc main.container { margin-left: max(24px, calc(50% - 496px)); margin-right: auto; }
+  body.has-toc .toc-inline { display: none; }
+  body.has-toc .toc-float {
+    display: block;
+    position: fixed; top: 104px; left: calc(max(24px, calc(50% - 496px)) + 744px); z-index: 50;
+    width: 248px; max-height: calc(100vh - 136px);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+}
+@media screen and (max-width: 1099.98px) {
+  body.has-toc .toc-toggle { display: inline-flex; }
+  body.has-toc.toc-open .toc-float {
+    display: block;
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 940;
+    width: min(320px, 86vw); overflow-y: auto; overscroll-behavior: contain;
+    padding: 24px 20px; box-sizing: border-box;
+    background: var(--dp-page); border-left: 1px solid var(--dp-border);
+    box-shadow: -12px 0 32px rgba(20, 20, 19, 0.12);
+  }
+}
+
+/* ---------- Figure and code viewer (zoom: true) ---------- */
+body.doc-post .zoomable { display: block; margin: 1.6em 0 0.4em; }
+body.doc-post .zoomable-pre { margin: 1.25rem 0; }
+body.doc-post .zoom-frame { display: block; position: relative; }
+body.doc-post .zoom-view { display: block; overflow: hidden; border-radius: 16px; }  /* reading view: fit, never scroll */
+body.doc-post .zoomable-img .zoom-view img { display: block; width: auto; max-width: 100%; height: auto; margin: 0 auto; }
+body.doc-post .zoomable-pre .zoom-view pre { overflow: visible; margin: 0; width: max-content; min-width: 100%; box-sizing: border-box; }
+body.doc-post .zoomable-pre pre code, body.doc-post .zoom-overlay pre code { font-size: inherit !important; }
+body.doc-post .zb-expand {
+  position: absolute; right: 10px; bottom: 10px; z-index: 2;
+  width: 36px; height: 36px; padding: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: #FAF9F5; background: rgba(20, 20, 19, 0.28); border: 1px solid rgba(250, 249, 245, 0.35);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  opacity: 0.8; cursor: zoom-in; transition: opacity 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+body.doc-post .zoom-frame:hover .zb-expand { opacity: 0.95; }
+body.doc-post .zb-expand:hover, body.doc-post .zb-expand:focus-visible { opacity: 1; background: rgba(181, 105, 75, 0.85); transform: scale(1.06); }
+body.doc-post .zb-expand:focus-visible { outline: 2px solid var(--dp-clay); outline-offset: 2px; }
+body.doc-post .zoombar { display: none; gap: 6px; align-items: center; justify-content: flex-end; font-family: var(--font-sans); font-size: 12.5px; }
+body.doc-post .zb-btn { font: inherit; color: var(--dp-text); background: var(--dp-panel-gray); border: 1px solid var(--dp-border); border-radius: 999px; padding: 3px 11px; cursor: pointer; line-height: 1.4; }
+body.doc-post .zb-btn:hover { background: var(--dp-manilla); }
+body.doc-post .zb-btn:focus-visible { outline: 2px solid var(--dp-clay); outline-offset: 2px; }
+body.doc-post .zb-pct { min-width: 3.2em; text-align: center; color: var(--dp-text-2); font-variant-numeric: tabular-nums; }
+/* Full view sits above the sticky header (z 100) and the scroll buttons (z 1000). */
+body.doc-post .zoom-overlay { position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; background: var(--dp-page); }
+body.doc-post .zoom-overlay > .zoombar { display: flex; padding: 12px 16px; margin: 0; }
+body.doc-post .zoom-overlay > .zoom-view { flex: 1; min-height: 0; display: flex; overflow: auto; padding: 0 16px 16px; border-radius: 0; cursor: grab; }
+body.doc-post .zoom-overlay > .zoom-view > * { margin: auto; max-width: none; border-radius: 0; }
+body.doc-post .zoom-overlay pre { overflow: visible; width: max-content; }
+body.doc-post .zoom-view.dragging { cursor: grabbing; user-select: none; }
+body.doc-post.zoom-open { overflow: hidden; }
+
+/* ---------- Export look for tables, code, callouts and captions (doc_style: true) ---------- */
+body.doc-style .post-content table { border-collapse: collapse; width: 100%; font-size: 0.95rem; line-height: 1.45; }
+body.doc-style .post-content th,
+body.doc-style .post-content td { border: 1px solid var(--dp-border); padding: 10px 14px; text-align: left; vertical-align: top; }
+body.doc-style .post-content th { background: var(--dp-panel-gray); font-weight: 700; color: var(--dp-text); }
+body.doc-style .post-content tr:hover { background: transparent; }
+
+/* Inline code: bold dark red monospace, no box */
+body.doc-style .post-content :not(pre) > code { font-weight: 700; color: var(--dp-inline-code); background: transparent; border: 0; padding: 0; }
+/* Code blocks: warm grey panel, no syntax colours */
+body.doc-style .post-content pre { background: var(--dp-panel); border-radius: 8px; padding: 22px 26px; box-shadow: none; }
+body.doc-style .post-content pre code,
+body.doc-style .post-content pre code span { color: var(--dp-text) !important; background: transparent !important; font-style: normal; }
+body.doc-style .post-content div.highlight,
+body.doc-style .post-content div.highlighter-rouge { background: transparent; }
+
+/* Callouts: > **Note** … renders as a rounded warm-grey card with a clay lead-in */
+body.doc-style .post-content blockquote { background: var(--dp-panel-gray); border: none; border-radius: 20px; padding: 20px 28px; color: var(--dp-text); font-style: normal; }
+body.doc-style .post-content blockquote p:first-child > strong:first-child { display: block; margin-bottom: 0.3em; font-family: var(--font-sans); font-weight: 600; color: var(--dp-clay); }
+
+/* Figure captions: an italic line straight after a figure, centred and muted */
+body.doc-style .post-content p:has(> img:only-child) + p > em:only-child,
+body.doc-style .post-content .zoomable + p > em:only-child { display: block; text-align: center; color: var(--dp-text-2); font-size: 0.95rem; }
+
+/* ---------- Print ---------- */
+@media print {
+  body.doc-post .toc-float, body.doc-post .toc-toggle, body.doc-post .zb-expand, body.doc-post .zoombar, body.doc-post .zoom-overlay { display: none !important; }
+  body.has-toc .toc-inline { display: block !important; }
+  body.has-toc main.container { margin: 0 auto !important; }
+  body.doc-post .zoom-view { overflow: visible !important; }
+  body.doc-post .zoomable-pre pre { width: auto !important; white-space: pre-wrap; font-size: 9pt !important; }
+}

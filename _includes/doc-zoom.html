@@ -1,0 +1,235 @@
+<!--
+  doc-zoom.html: figure expand and full-screen viewer for blog posts, ported from the doc-export skill
+  (~/.claude/skills/doc-export/assets/zoom.html; keep the two in step). A post turns it on with `zoom: true`;
+  _layouts/default.html includes this file and loads assets/css/doc-post.css.
+
+  Reading view: figures fit the column and get a transparent expand button in their bottom-right corner.
+  A code block wider than the column shrinks to fit, so nothing is cut off or scrolls, and gets the same
+  button. Full view: the figure opens fitted to the screen, with - / + / Fit / 100% / Close. Ctrl/Cmd +
+  wheel zooms, drag pans, 0 re-fits, Esc closes. Diagram-kit PNGs are 2x, so 100% is naturalWidth / 2.
+  Only images and code inside .post-content are touched. Hidden in print.
+-->
+{% raw %}
+<script>
+(function () {
+  'use strict';
+  var MIN = 0.1, MAX = 6, STEP = 1.25;
+  var EXPAND_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function button(label, title, onClick) {
+    var b = el('button', 'zb-btn', label);
+    b.type = 'button';
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  // Kit PNGs are 2x; SVGs (Mermaid) carry their true size, however wide.
+  function density(img) {
+    if (/\.svg([?#]|$)/i.test(img.currentSrc || img.src)) return 1;
+    return img.naturalWidth >= 1800 ? 2 : 1;
+  }
+  function clamp(v) { return Math.min(MAX, Math.max(MIN, v)); }
+
+  // Content-box size of a viewport (clientWidth includes padding, which content can't use).
+  function room(view) {
+    var cs = getComputedStyle(view);
+    return {
+      w: view.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+      h: view.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+    };
+  }
+
+  // Zoom controller for one target (img or pre) inside a viewport.
+  function Zoom(view, target, kind, pct) {
+    var base = kind === 'pre' ? parseFloat(getComputedStyle(target).fontSize) : 0;
+    var z = { scale: 1, fitted: false };
+    function padX() {
+      if (kind !== 'pre') return 0;
+      var cs = getComputedStyle(target);
+      return parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    }
+    function padY() {
+      if (kind !== 'pre') return 0;
+      var cs = getComputedStyle(target);
+      return parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    }
+    // Natural (100%) size in CSS px.
+    function natural() {
+      if (kind === 'img') return { w: target.naturalWidth / density(target), h: target.naturalHeight / density(target) };
+      var keep = target.style.fontSize;
+      target.style.fontSize = base + 'px';
+      var size = { w: target.scrollWidth, h: target.scrollHeight };
+      target.style.fontSize = keep;
+      return size;
+    }
+    z.set = function (s, fitted) {
+      z.scale = clamp(s);
+      z.fitted = !!fitted;
+      if (kind === 'img') {
+        target.style.width = Math.floor(natural().w * z.scale) + 'px';
+        target.style.height = 'auto';
+      } else {
+        target.style.fontSize = (base * z.scale) + 'px';
+      }
+      if (pct) pct.textContent = Math.round(z.scale * 100) + '%';
+    };
+    // Largest scale at which the whole target is visible. byHeight also fits the height.
+    z.fitScale = function (byHeight, allowEnlarge) {
+      var r = room(view);
+      var n = natural();
+      var s = (r.w - 2 - padX()) / (n.w - padX());
+      if (byHeight) s = Math.min(s, (r.h - 2 - padY()) / (n.h - padY()));
+      return allowEnlarge ? s : Math.min(1, s);
+    };
+    z.fit = function (byHeight, allowEnlarge) { z.set(z.fitScale(byHeight, allowEnlarge), true); };
+    z.overflows = function () { return natural().w > room(view).w + 1; };
+    return z;
+  }
+
+  function wireGestures(view, z) {
+    view.addEventListener('wheel', function (e) {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      z.set(z.scale * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+    }, { passive: false });
+    var drag = null;
+    view.addEventListener('mousedown', function (e) {
+      if (view.scrollWidth <= view.clientWidth && view.scrollHeight <= view.clientHeight) return;
+      drag = { x: e.clientX, y: e.clientY, left: view.scrollLeft, top: view.scrollTop };
+      view.classList.add('dragging');
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', function (e) {
+      if (!drag) return;
+      view.scrollLeft = drag.left - (e.clientX - drag.x);
+      view.scrollTop = drag.top - (e.clientY - drag.y);
+    });
+    window.addEventListener('mouseup', function () {
+      drag = null;
+      view.classList.remove('dragging');
+    });
+  }
+
+  function openOverlay(source, kind) {
+    var lastFocus = document.activeElement;
+    var overlay = el('div', 'zoom-overlay');
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Full view');
+    var bar = el('div', 'zoombar');
+    bar.setAttribute('role', 'toolbar');
+    bar.setAttribute('aria-label', 'Zoom');
+    var view = el('div', 'zoom-view');
+    var pct = el('span', 'zb-pct');
+    var clone = source.cloneNode(true);
+    clone.removeAttribute('style');
+    view.appendChild(clone);
+    overlay.appendChild(bar);
+    overlay.appendChild(view);
+    document.body.appendChild(overlay);
+    document.body.classList.add('zoom-open');
+    var z = Zoom(view, clone, kind, pct);
+    function refit() { if (z.fitted) z.fit(true, true); }
+    function close() {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', refit);
+      overlay.remove();
+      document.body.classList.remove('zoom-open');
+      if (lastFocus) lastFocus.focus();
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') close();
+      else if (e.key === '+' || e.key === '=') z.set(z.scale * STEP);
+      else if (e.key === '-') z.set(z.scale / STEP);
+      else if (e.key === '0') z.fit(true, true);
+    }
+    var closeBtn = button('✕ Close', 'Close the full view (Esc)', close);
+    bar.append(
+      button('−', 'Zoom out', function () { z.set(z.scale / STEP); }),
+      pct,
+      button('+', 'Zoom in', function () { z.set(z.scale * STEP); }),
+      button('Fit', 'Fit the whole figure to the screen (0)', function () { z.fit(true, true); }),
+      button('100%', 'Actual size', function () { z.set(1); }),
+      closeBtn
+    );
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', refit);
+    view.addEventListener('click', function (e) { if (e.target === view) close(); });
+    wireGestures(view, z);
+    function start() { z.fit(true, true); }
+    if (kind === 'img' && !clone.complete) clone.addEventListener('load', start);
+    else requestAnimationFrame(start);
+    closeBtn.focus();
+  }
+
+  function expandButton(target, kind) {
+    var b = button('', 'Expand to full screen', function () { openOverlay(target, kind); });
+    b.className = 'zb-expand';
+    b.innerHTML = EXPAND_ICON;
+    return b;
+  }
+
+  function setup(target, kind) {
+    // Climb out of a link and a lone paragraph so the figure block replaces them cleanly.
+    var node = target;
+    if (node.parentNode && node.parentNode.tagName === 'A') node = node.parentNode;
+    var p = node.parentNode;
+    if (p && p.tagName === 'P' && p.children.length === 1 && !p.textContent.trim()) node = p;
+
+    // Spans, not divs, so an image inside a paragraph, list item or table cell keeps valid markup.
+    var wrap = el('span', 'zoomable zoomable-' + kind);
+    var frame = el('span', 'zoom-frame');
+    var view = el('span', 'zoom-view');
+    node.parentNode.insertBefore(wrap, node);
+    view.appendChild(target);
+    frame.appendChild(view);
+    wrap.appendChild(frame);
+    if (node !== target && node.parentNode) node.parentNode.removeChild(node);
+
+    if (kind === 'img') {
+      // CSS fits the image to the column; every figure gets the expand button.
+      frame.appendChild(expandButton(target, kind));
+      return;
+    }
+
+    // Code block: if it is wider than the column, shrink it to fit so nothing is cut off.
+    var z = Zoom(view, target, kind, null);
+    var button_ = null;
+    function fitIfNeeded() {
+      z.set(1);
+      if (z.overflows()) {
+        z.fit(false, false);
+        if (!button_) { button_ = expandButton(target, kind); frame.appendChild(button_); }
+        wrap.classList.add('is-fitted');
+      } else {
+        if (button_) { button_.remove(); button_ = null; }
+        wrap.classList.remove('is-fitted');
+      }
+    }
+    fitIfNeeded();
+    window.addEventListener('resize', fitIfNeeded);
+  }
+
+  // Only the post body: not the site header, cards or footer. Mermaid source blocks are left for the
+  // Mermaid script, which replaces them with diagrams after the page loads.
+  Array.prototype.forEach.call(document.querySelectorAll('.post-content img'), function (img) {
+    if (!img.closest('button, .zoom-overlay')) setup(img, 'img');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.post-content pre'), function (pre) {
+    if (pre.classList.contains('mermaid') || pre.querySelector('code.language-mermaid')) return;
+    setup(pre, 'pre');
+  });
+})();
+</script>
+{% endraw %}

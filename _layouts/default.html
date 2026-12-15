@@ -34,6 +34,11 @@
     <link rel="stylesheet" href="{{ '/assets/css/visual-storytelling.css' | relative_url }}">
     <link rel="stylesheet" href="{{ '/assets/css/visual-storytelling-expanded.css' | relative_url }}">
 
+    <!-- docwriter-pro export look, only for posts that opt in (doc-export skill, "Blog posts") -->
+    {% if page.toc_float or page.zoom or page.doc_style %}
+    <link rel="stylesheet" href="{{ '/assets/css/doc-post.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+    {% endif %}
+
     <!-- Mermaid (conditional) -->
     {% if page.mermaid %}
     <script type="module">
@@ -120,7 +125,7 @@
     <!-- Canonical -->
     <link rel="canonical" href="{{ page.url | absolute_url }}">
 </head>
-<body>
+<body{% if page.toc_float or page.zoom or page.doc_style %} class="doc-post{% if page.toc_float %} has-toc{% endif %}{% if page.doc_style %} doc-style{% endif %}"{% endif %}>
     
     {% include header.html %}
     
@@ -131,6 +136,9 @@
     {% include footer.html %}
 
     {% include scroll-nav.html %}
+
+    {% if page.toc_float %}{% include doc-toc.html %}{% endif %}
+    {% if page.zoom %}{% include doc-zoom.html %}{% endif %}
 
 </body>
 </html>
