@@ -9,6 +9,7 @@ author: datagodzilla
 email: your-email@example.com
 url: "https://clinicalaiinsider.github.io"
 baseurl: "" # Leave empty for user/org pages, or "/repo-name" for project pages
+timezone: America/New_York # Post times in Eastern time, whether built locally or on GitHub's UTC runner
 
 # ==============================================================================
 # Social / Connect
