@@ -12,7 +12,6 @@ reading_time: 9
 toc: true
 mermaid: false
 comments: true
-audience: [clinical-data-scientists, clinical-researchers, health-ai-builders]
 keywords: [PubMed search tool, evidence sentences, LLM evaluation, extractive answers, in-browser LLM, MedCPT]
 ---
 
@@ -50,7 +49,7 @@ PubIntelligence is built on the open-source PaperGraph Lite project. The live si
 
 ### What This Post Covers
 
-- **What's live:** the features available today to Dana, the hypothetical user introduced in the first post: a clinical data scientist who reviews the evidence before planning a study
+- **What's live:** the features available to the user today
 - **How it works as built:** the request flow, from GitHub to the visitor's browser
 - **Measured results:** each one with its denominator
 - **What isn't on the public site, and why**
@@ -62,7 +61,7 @@ PubIntelligence is built on the open-source PaperGraph Lite project. The live si
 
 PaperGraph Lite is a free website that runs in your browser and searches PubMed live. The search has been public since 6 December 2026.
 
-On the public site, the user, Dana, can do the following:
+On the public site, the user can do the following:
 
 1. **Type a question in plain English.** Three example questions sit under the search box for a first try.
 2. **See the exact search.** Fixed rules, not AI, turn the question into topic phrases, shown in an editable box.
@@ -156,7 +155,7 @@ Most of what went wrong came from what the model was given, or from checks that 
 
 ## Try It
 
-The live demo is at [datagodzilla.github.io/papergraph-lite](https://datagodzilla.github.io/papergraph-lite/). Try Dana's LACE question, or one of the three examples, then edit the search and run it again.
+The live demo is at [datagodzilla.github.io/papergraph-lite](https://datagodzilla.github.io/papergraph-lite/). Try the LACE question from the first post, or one of the three examples, then edit the search and run it again.
 
 > **Intended use:** a research tool, not for patient care. Don't enter patient information.
 

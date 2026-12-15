@@ -12,7 +12,6 @@ reading_time: 8
 toc: true
 mermaid: false
 comments: true
-audience: [clinical-data-scientists, clinical-researchers, health-ai-builders]
 keywords: [PubMed search tool, evidence sentences, in-browser LLM, literature review before a study, LangGraph.js, WebLLM]
 ---
 
@@ -37,7 +36,7 @@ keywords: [PubMed search tool, evidence sentences, in-browser LLM, literature re
   - [The search half](#the-search-half)
   - [The optional answer](#the-optional-answer)
   - [The guardrails](#the-guardrails)
-- [Usage Example: Dana, a Hypothetical User, Reviews the Evidence on the LACE Index](#usage-example-dana-a-hypothetical-user-reviews-the-evidence-on-the-lace-index)
+- [Usage Example: Reviewing the Evidence on the LACE Index](#usage-example-reviewing-the-evidence-on-the-lace-index)
   - [Scenario](#scenario)
   - [Step 1: Ask in plain English](#step-1-ask-in-plain-english)
   - [Step 2: Check the search](#step-2-check-the-search)
@@ -52,16 +51,16 @@ keywords: [PubMed search tool, evidence sentences, in-browser LLM, literature re
 
 ## Introduction
 
-This post follows Dana, a hypothetical user of PubIntelligence. Dana is a clinical data scientist who, before planning a study, must establish what the published literature already reports. That task usually requires a PubMed search followed by several hours of reading abstracts one at a time.
+This post follows a user of PubIntelligence who wants to know what the published literature already reports on a question. That task usually requires a PubMed search followed by several hours of reading abstracts one at a time.
 
 **PubIntelligence** is the tool I built to shorten that afternoon without hiding how the answer was found. It's built on the open-source **PaperGraph Lite** project, which holds all of the code, and the live site still shows that name.
 
-The figure below shows the first screen the user sees, with Dana's question entered:
+The figure below shows the first screen the user sees, with the example question entered:
 
 ![The PaperGraph Lite start screen: a question box holding the LACE readmission question, a reminder not to enter patient information, a plain privacy notice, and a Search PubMed button](/assets/images/posts/papergraph-lite-getting-started.png)
 *The start screen. The privacy notice under the box says exactly which services see what.*
 
-Everything after that click happens in Dana's own browser. There's no account, no server of mine in the middle, and nothing to pay.
+Everything after that click happens in the user's own browser. There's no account, no server of mine in the middle, and nothing to pay.
 
 ### What This Application Demonstrates
 
@@ -74,7 +73,7 @@ Everything after that click happens in Dana's own browser. There's no account, n
 
 ## The Problem From the Searcher's Side
 
-Dana's question looks like this: "How well does the LACE index predict hospital readmission compared with machine learning models?" LACE is a simple bedside score for readmission risk.
+The example question looks like this: "How well does the LACE index predict hospital readmission compared with machine learning models?" LACE is a simple bedside score for readmission risk.
 
 Typing that sentence into PubMed works badly. When I tried it, the full question returned 1 paper, while its key terms returned 11. **A full question can hide most of the relevant papers.**
 
@@ -86,9 +85,9 @@ AI summaries promise to do both jobs at once, but they add a new risk: a summary
 
 ## Requirements
 
-I wrote the requirements as tasks that the user, Dana, needs to perform, then checked each one against the live site:
+I wrote the requirements as tasks that the user needs to perform, then checked each one against the live site:
 
-| # | The user (Dana) needs to… | How PubIntelligence does it | On the public site |
+| # | The user needs to… | How PubIntelligence does it | On the public site |
 | -- | -- | -- | -- |
 | 1 | See exactly what was searched | Rules turn the question into topic phrases and show the search in an editable box | Yes |
 | 2 | Get the most relevant papers first | Up to 100 papers in PubMed's relevance order, 10 to a page | Yes |
@@ -178,42 +177,42 @@ If no pick survives the checks, no answer is shown, and the page says why.
 
 ---
 
-## Usage Example: Dana, a Hypothetical User, Reviews the Evidence on the LACE Index
+## Usage Example: Reviewing the Evidence on the LACE Index
 
 Let's follow one question from the box to a short reading list.
 
 ### Scenario
 
-Dana, the hypothetical user introduced above, intends to compare the LACE index with machine learning models before designing a readmission study. With one afternoon available, Dana needs to identify which papers merit a full reading.
+The user intends to compare the LACE index with machine learning models before designing a readmission study. With one afternoon available, the user needs to identify which papers merit a full reading.
 
 ### Step 1: Ask in plain English
 
-Dana types the question and clicks **Search PubMed**. The input guard checks it first; it holds no patient details, so the search goes ahead.
+The user types the question and clicks **Search PubMed**. The input guard checks it first; it holds no patient details, so the search goes ahead.
 
 The same question is one of three examples under the search box, so a first-time visitor can try it with one click.
 
 ### Step 2: Check the search
 
-The page shows exactly what was sent to PubMed, in a box Dana can edit:
+The page shows exactly what was sent to PubMed, in a box the user can edit:
 
 ![The editable search box on the live site, showing the search sent to PubMed for the LACE readmission question and how PubMed read it](/assets/images/posts/papergraph-lite-search-line.png)
 *The search sent to PubMed, with PubMed's own reading of it underneath. When this screenshot was taken, PubMed found 12 papers.*
 
-The line underneath shows how PubMed expanded each term. If PubMed interpreted a phrase in a way Dana did not intend, the user can see it here rather than having to guess.
+The line underneath shows how PubMed expanded each term. If PubMed interpreted a phrase in a way the user did not intend, they can see it here rather than having to guess.
 
 ### Step 3: Read the highlighted sentences
 
-Each paper card marks the abstract sentences that best match the question. Dana reads those first and opens the full abstract only when a card looks promising.
+Each paper card marks the abstract sentences that best match the question. The user reads those first and opens the full abstract only when a card looks promising.
 
 ### Step 4: Screen and narrow
 
-The cards show a study-type label that names where it came from, a "Retracted" mark when PubMed's record says so, and a citation count from NIH iCite. Dana filters the comparison table by study type and year, and pages through the results 10 at a time.
+The cards show a study-type label that names where it came from, a "Retracted" mark when PubMed's record says so, and a citation count from NIH iCite. The user filters the comparison table by study type and year, and pages through the results 10 at a time.
 
 ### Step 5: Edit and search again
 
-If the list omits a model that Dana knows of, Dana adds a term to the box and searches again. Whatever the user types is sent to PubMed exactly as written.
+If the list omits a model the user knows of, they add a term to the box and search again. Whatever the user types is sent to PubMed exactly as written.
 
-By the end, Dana has a short list of papers to read in full and the exact search behind it, ready to paste into the background section of their study notes.
+By the end, the user has a short list of papers to read in full and the exact search behind it, ready to paste into the background section of their study notes.
 
 ---
 
@@ -232,7 +231,7 @@ The follow-up post covers how well each part works, with the measured results, a
 
 ## Try It
 
-The live demo is at [datagodzilla.github.io/papergraph-lite](https://datagodzilla.github.io/papergraph-lite/). Its heading reads "PaperGraph Lite". Try Dana's LACE question or one of the other examples, then edit the search and run it again.
+The live demo is at [datagodzilla.github.io/papergraph-lite](https://datagodzilla.github.io/papergraph-lite/). Its heading reads "PaperGraph Lite". Try the LACE question or one of the other examples, then edit the search and run it again.
 
 > **Intended use:** a research tool, not for patient care. Don't enter patient information.
 
